@@ -70,6 +70,41 @@ If you select the "Using a device tracker" option under the "GPS Location" optio
 
 After you restart Home Assistant then you should have a new sensor (by default) called "sensor.nws_alerts" in your system.
 
+## Announcing new alerts
+
+The integration fires a `nws_alerts_new_alert` event the first time it sees each alert. Trigger TTS and notifications from this event instead of watching the sensor's `Alerts` attribute for changes.
+
+- It fires once per alert ID. The NWS API sometimes leaves an alert out of one response and returns it in the next; that does not fire the event again.
+- Each update to an alert has its own ID, so an update fires the event again. Its `Type` is `Update` (or `Cancel`).
+- Seen IDs are kept in Home Assistant's `.storage` folder, so restarting Home Assistant does not announce active alerts again. Each ID is forgotten 24 hours after its alert ends.
+- If the API call fails (an HTTP error, a timeout or a malformed response), the sensor keeps the last alerts it received instead of reporting zero. It drops any of them whose end time has passed.
+
+The event data holds every field of the alert (as in the sensor's `Alerts` attribute), plus `entry_id` and `name` to tell configured locations apart:
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: nws_alerts_new_alert
+    event_data:
+      name: NWS Alerts
+actions:
+  - action: tts.speak
+    target:
+      entity_id: tts.piper
+    data:
+      media_player_entity_id: media_player.kitchen
+      message: "{{ trigger.event.data.SpokenText }}"
+```
+
+### Text for speech
+
+Each alert has two fields cleaned up for text-to-speech:
+
+- `SpokenHeadline`: the event, whether it was issued, updated or cancelled, and the headline, e.g. `Wind Advisory issued. WIND ADVISORY IN EFFECT UNTIL 6 PM.`
+- `SpokenText`: `SpokenHeadline` followed by the description and instruction.
+
+Both read `...` as a sentence break, drop `*` bullets, time zone abbreviations, state codes after place names, and web addresses beyond the domain name, and spell out `mph`, `kt` and `ft`. Use `SpokenHeadline` for alerts whose full text is too long to read out.
+
 ## Testing
 
 If there are currently no active alerts for your location but you want to do testing you can use any manually configured location ID that has an active alert.

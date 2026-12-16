@@ -29,3 +29,9 @@ ATTRIBUTION = "Data provided by Weather.gov"
 COORDINATOR = "coordinator"
 PLATFORMS = [Platform.SENSOR]
 CONFIG_VERSION = 2  # Config flow version
+
+# Events and storage
+EVENT_NEW_ALERT = f"{DOMAIN}_new_alert"
+STORAGE_VERSION = 1
+# How long to remember an alert ID after the alert's end/expiry time.
+SEEN_RETENTION = 24  # hours

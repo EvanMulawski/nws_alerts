@@ -5,6 +5,7 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_registry import async_entries_for_config_entry, async_get
+from homeassistant.helpers.storage import Store
 
 from .const import (
     CONF_GPS_LOC,
@@ -17,9 +18,10 @@ from .const import (
     DOMAIN,
     ISSUE_URL,
     PLATFORMS,
+    STORAGE_VERSION,
     VERSION,
 )
-from .coordinator import AlertsDataUpdateCoordinator
+from .coordinator import AlertsDataUpdateCoordinator, seen_storage_key
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -58,6 +60,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         config_entry,
     )
 
+    # Load announced alert IDs before the first fetch so a restart does not re-announce them
+    await coordinator.async_load_seen()
+
     # Fetch initial data so we have data when entities subscribe
     await coordinator.async_refresh()
 
@@ -79,6 +84,11 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         _LOGGER.debug("Successfully removed entities from the %s integration", DOMAIN)
 
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+    """Delete the stored announced alert IDs when an entry is removed."""
+    await Store(hass, STORAGE_VERSION, seen_storage_key(config_entry.entry_id)).async_remove()
 
 
 async def update_listener(hass: HomeAssistant, config_entry: ConfigEntry):
