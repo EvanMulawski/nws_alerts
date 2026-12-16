@@ -77,6 +77,7 @@ The integration fires a `nws_alerts_new_alert` event the first time it sees each
 - It fires once per alert ID. The NWS API sometimes leaves an alert out of one response and returns it in the next; that does not fire the event again.
 - Each update to an alert has its own ID, so an update fires the event again. Its `Type` is `Update` (or `Cancel`).
 - Seen IDs are kept in Home Assistant's `.storage` folder, so restarting Home Assistant does not announce active alerts again. Each ID is forgotten 24 hours after its alert ends.
+- Automations only start listening once Home Assistant has finished starting, so alerts first seen during startup are announced at the first update after that (one update interval later).
 - If the API call fails (an HTTP error, a timeout or a malformed response), the sensor keeps the last alerts it received instead of reporting zero. It drops any of them whose end time has passed.
 
 The event data holds every field of the alert (as in the sensor's `Alerts` attribute), plus `entry_id` and `name` to tell configured locations apart:

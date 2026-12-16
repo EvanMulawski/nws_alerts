@@ -14,6 +14,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.nws_alerts.const import COORDINATOR, DOMAIN, EVENT_NEW_ALERT
 from custom_components.nws_alerts.coordinator import seen_storage_key
 from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import CoreState
 from homeassistant.util import dt as dt_util
 from tests.conftest import ZONE_URL, load_fixture
 from tests.const import CONFIG_DATA
@@ -142,6 +143,24 @@ async def test_new_alert_event_fires_once(hass, api, freezer):
     assert hass.states.get(NWS_SENSOR).state == "2"
 
     assert len(events) == 2
+
+
+async def test_no_events_until_started(hass, api, freezer, hass_storage):
+    """Alerts seen while Home Assistant starts are announced after it has started."""
+    freezer.move_to(WHILE_ACTIVE)
+    hass.set_state(CoreState.not_running)
+    events = async_capture_events(hass, EVENT_NEW_ALERT)
+    entry = await _setup(hass)
+    await _flush_store(hass, freezer)
+
+    assert hass.states.get(NWS_SENSOR).state == "2"
+    assert events == []
+    assert seen_storage_key(entry.entry_id) not in hass_storage
+
+    hass.set_state(CoreState.running)
+    await _refresh(hass, entry)
+
+    assert [event.data["ID"] for event in events] == [HEAT_ID, AIR_QUALITY_ID]
 
 
 async def test_seen_alerts_survive_restart(hass, mock_api, freezer, hass_storage):

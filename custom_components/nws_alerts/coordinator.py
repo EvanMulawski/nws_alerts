@@ -10,6 +10,7 @@ import uuid
 import aiohttp
 
 from homeassistant.const import CONF_NAME
+from homeassistant.core import CoreState
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -115,6 +116,11 @@ class AlertsDataUpdateCoordinator(DataUpdateCoordinator):
 
     def _announce_new(self, alerts: list[dict[str, Any]]) -> None:
         """Fire an event for each alert ID not seen before and remember it."""
+        if self.hass.state is not CoreState.running:
+            # Automations attach their triggers only once Home Assistant has started, so an
+            # event fired now would be lost. Leave these alerts unseen; the first update
+            # after startup announces them.
+            return
         now = dt_util.utcnow()
         changed = False
         for alert in alerts:
