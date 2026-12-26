@@ -104,7 +104,7 @@ Each alert has two fields cleaned up for text-to-speech:
 - `SpokenHeadline`: the event, whether it was issued, updated or cancelled, and the headline, e.g. `Wind Advisory issued. WIND ADVISORY IN EFFECT UNTIL 6 PM.`
 - `SpokenText`: `SpokenHeadline` followed by the description and instruction.
 
-Both read `...` as a sentence break, drop `*` bullets, time zone abbreviations, state codes after place names, and web addresses beyond the domain name, and spell out `mph`, `kt` and `ft`. Use `SpokenHeadline` for alerts whose full text is too long to read out.
+Both read `...` as a sentence break, drop `*` bullets, time zone abbreviations, state codes after place names, and web addresses beyond the domain name, spell out `mph`, `kt`, `ft` and `"` (inches), and read measurement ranges such as `1-3"` as `1 to 3 inches`. Use `SpokenHeadline` for alerts whose full text is too long to read out.
 
 ## Testing
 

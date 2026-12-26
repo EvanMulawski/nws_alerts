@@ -27,14 +27,49 @@ _URL = re.compile(
 )
 _TIME_ZONE = re.compile(r"\b(?:AK|[AECMPH])[SD]T\b|\b(?:HST|SST|CHST|UTC)\b")
 # State codes after a county or place name, e.g. "Worcester MA, Hartford CT and Tolland CT."
+# NWS wraps lines, so the code can also start the next line: "Eastern Hampden\nMA,".
 _STATE_AFTER_PLACE = re.compile(
-    rf"(?<=[a-z]) (?:{US_STATES})(?=[,.;]|\s+(?:and|or)\b|\s*$)", re.MULTILINE
+    rf"(?<=[a-z])(?:[ \t]+|[ \t]*\n[ \t]*)(?:{US_STATES})(?=[,.;]|\s+(?:and|or)\b|\s*$)",
+    re.MULTILINE,
 )
+# A number such as 3, 0.5, .5, 1,000, 1/2 or 1 1/2, not starting inside another number or word.
+_NUMBER = r"(?:\d+ \d+/\d+|\d+/\d+|\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|(?<!\.)\.\d+)"
+_NUMBER_START = r"(?<![\w/-])(?<!\d[.,])"
+_INCH_MARK = '["\u201d\u2033]'
+# Ranges of a measurement, e.g. 1-3", 1"-3", 10-15 mph. Other dashes (phone numbers, dates) stay.
+_RANGE = re.compile(
+    rf"{_NUMBER_START}({_NUMBER}){_INCH_MARK}?(\s*[-\u2013\u2014]\s*|\s+to\s+)({_NUMBER})"
+    rf"(?=\s*(?:{_INCH_MARK}|%|(?:inch(?:es)?|in/hr|ft|feet|foot|mph|kts?|knots?|miles?"
+    r"|degrees?|percent|hours?|hrs?)\b))",
+    re.IGNORECASE,
+)
+# Quoted phrases are matched first so that "Category 2" does not become 2 inches.
+_INCHES = re.compile(
+    rf"(?<!\S)\"[A-Za-z][^\"]*\"|{_NUMBER_START}({_NUMBER})(?:{_INCH_MARK}|\s*in(?=/hr\b))"
+)
+_PER_HOUR = re.compile(r"\b(inch(?:es)?)\s*/\s*(?:hour|hr)\b", re.IGNORECASE)
 _UNITS = (
     (re.compile(r"(\d)\s*mph\b", re.IGNORECASE), r"\1 miles per hour"),
     (re.compile(r"(\d)\s*kts?\b", re.IGNORECASE), r"\1 knots"),
     (re.compile(r"(\d)\s*ft\b", re.IGNORECASE), r"\1 feet"),
 )
+
+
+def _speak_range(match: re.Match[str]) -> str:
+    """Return '1 to 3' for '1-3', but '1 1/2' for the mixed number '1-1/2'."""
+    low, separator, high = match.groups()
+    if separator == "-" and low.isdigit() and re.fullmatch(r"\d+/\d+", high):
+        return f"{low} {high}"
+    return f"{low} to {high}"
+
+
+def _speak_inches(match: re.Match[str]) -> str:
+    """Return '3 inches' for '3"', and leave quoted phrases alone."""
+    number = match.group(1)
+    if number is None:
+        return match.group()
+    singular = number == "1" or re.fullmatch(r"\d+/\d+", number)
+    return f"{number} {'inch' if singular else 'inches'}"
 
 
 def clean_text(text: str | None) -> str:
@@ -45,6 +80,9 @@ def clean_text(text: str | None) -> str:
     text = _URL.sub(r"\1", text)
     text = _TIME_ZONE.sub(" ", text)
     text = _STATE_AFTER_PLACE.sub("", text)
+    text = _RANGE.sub(_speak_range, text)
+    text = _INCHES.sub(_speak_inches, text)
+    text = _PER_HOUR.sub(r"\1 per hour", text)
     for pattern, replacement in _UNITS:
         text = pattern.sub(replacement, text)
     text = text.replace("...", ". ").replace("*", "")

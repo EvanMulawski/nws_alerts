@@ -21,6 +21,29 @@ from custom_components.nws_alerts.speech import clean_text, spoken_headline, spo
         ),
         ("Hampden MA, Hartford CT and Windham CT.", "Hampden, Hartford and Windham."),
         (
+            "Eastern Franklin MA, Eastern Hampden\nMA, Eastern Norfolk MA, Eastern Plymouth \n  MA.",
+            "Eastern Franklin, Eastern Hampden, Eastern Norfolk, Eastern Plymouth.",
+        ),
+        ('Rainfall of 1-3" expected.', "Rainfall of 1 to 3 inches expected."),
+        ('* WHAT...1"-3" of rain, locally 5".', "WHAT. 1 to 3 inches of rain, locally 5 inches."),
+        (
+            '0.5 - 1.5", 1 to\n2", 2\u20134 inches',
+            "0.5 to 1.5 inches, 1 to 2 inches, 2 to 4 inches",
+        ),
+        ('1" or 1/4-1/2" or 1-1/2"', "1 inch or 1/4 to 1/2 inch or 1 1/2 inches"),
+        (
+            'Rates of 1-2"/hr, 1-2 in/hr or 1 inch/hour.',
+            "Rates of 1 to 2 inches per hour, 1 to 2 inches per hour or 1 inch per hour.",
+        ),
+        (
+            "Winds 10-15 mph, seas 5-8 ft, for 1-2 hours.",
+            "Winds 10 to 15 miles per hour, seas 5 to 8 feet, for 1 to 2 hours.",
+        ),
+        (
+            'Call 800-555-1234 about "Category 2" on 12-26-2026, I-90.',
+            'Call 800-555-1234 about "Category 2" on 12-26-2026, I-90.',
+        ),
+        (
             "See https://www.weather.gov/box/winter. Or www.azdeq.gov/forecast/phoenix or call.",
             "See weather.gov. Or azdeq.gov or call.",
         ),
