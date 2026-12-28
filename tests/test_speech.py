@@ -16,6 +16,23 @@ from custom_components.nws_alerts.speech import clean_text, spoken_headline, spo
         ),
         ("From 10 AM CDT to 4 PM MST, then 6 AM AKDT", "From 10 AM to 4 PM, then 6 AM"),
         (
+            "* WHEN...Until 700 PM EST.\n\n* ADDITIONAL DETAILS...\n"
+            "  - At 247 PM EST, Doppler radar indicated",
+            "WHEN. Until 7 PM. ADDITIONAL DETAILS. - At 2:47 PM, Doppler radar indicated",
+        ),
+        (
+            "1205 AM, 1200 PM, 0630 am, 1130\nPM, 247PM EST",
+            "12:05 AM, 12 PM, 6:30 am, 11:30 PM, 2:47 PM",
+        ),
+        (
+            "700-900 PM, 1030 AM to 115 PM, from 700 to 930 PM, between 200 and 300 AM",
+            "7 to 9 PM, 10:30 AM to 1:15 PM, from 7 to 9:30 PM, between 2 and 3 AM",
+        ),
+        (
+            "At 7 PM, 7:00 PM, 2:47PM, 1500 PM, 275 PM. Near 247 homes. Call 800-555-1234 PM.",
+            "At 7 PM, 7:00 PM, 2:47PM, 1500 PM, 275 PM. Near 247 homes. Call 800-555-1234 PM.",
+        ),
+        (
             "Gusts to 45mph and 60 MPH. Winds 25 kt. Seas 5 to 8 ft.",
             "Gusts to 45 miles per hour and 60 miles per hour. Winds 25 knots. Seas 5 to 8 feet.",
         ),

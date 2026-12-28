@@ -26,6 +26,13 @@ _URL = re.compile(
     re.IGNORECASE,
 )
 _TIME_ZONE = re.compile(r"\b(?:AK|[AECMPH])[SD]T\b|\b(?:HST|SST|CHST|UTC)\b")
+# Times without a colon, e.g. 700 PM, 1205 AM, or both ends of 700-900 PM and 700 to 900 PM.
+_CLOCK = r"(1[0-2]|0?[1-9])([0-5]\d)"
+_TIME = re.compile(
+    rf"(?<!\w)(?<!\d[.,:/-])(?:{_CLOCK}(\s*[-\u2013\u2014]\s*|\s+(?:to|and)\s+))?"
+    rf"{_CLOCK}\s*([AP]M)\b",
+    re.IGNORECASE,
+)
 # State codes after a county or place name, e.g. "Worcester MA, Hartford CT and Tolland CT."
 # NWS wraps lines, so the code can also start the next line: "Eastern Hampden\nMA,".
 _STATE_AFTER_PLACE = re.compile(
@@ -55,6 +62,22 @@ _UNITS = (
 )
 
 
+def _speak_clock(hour: str, minute: str) -> str:
+    """Return '2:47' for 2 and 47, and '7' for 7 and 00."""
+    hour = hour.lstrip("0")
+    return hour if minute == "00" else f"{hour}:{minute}"
+
+
+def _speak_time(match: re.Match[str]) -> str:
+    """Return '2:47 PM' for '247 PM', and '7 to 9 PM' for '700-900 PM'."""
+    start_hour, start_minute, separator, hour, minute, meridiem = match.groups()
+    time = f"{_speak_clock(hour, minute)} {meridiem}"
+    if separator is None:
+        return time
+    word = "and" if separator.strip().lower() == "and" else "to"
+    return f"{_speak_clock(start_hour, start_minute)} {word} {time}"
+
+
 def _speak_range(match: re.Match[str]) -> str:
     """Return '1 to 3' for '1-3', but '1 1/2' for the mixed number '1-1/2'."""
     low, separator, high = match.groups()
@@ -79,6 +102,7 @@ def clean_text(text: str | None) -> str:
     text = _PRODUCT_ID.sub("", text)
     text = _URL.sub(r"\1", text)
     text = _TIME_ZONE.sub(" ", text)
+    text = _TIME.sub(_speak_time, text)
     text = _STATE_AFTER_PLACE.sub("", text)
     text = _RANGE.sub(_speak_range, text)
     text = _INCHES.sub(_speak_inches, text)
